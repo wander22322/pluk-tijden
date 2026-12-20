@@ -168,6 +168,13 @@ footer a{color:var(--ink)}
 .err{color:#ff8f8f;font-weight:600;min-height:1.5em}
 .err:empty{min-height:0}
 .lic{color:var(--mute);font-size:14px}
+.dl{width:min(100%,440px);margin-top:16px;display:grid;grid-template-columns:56px 1fr;gap:12px 14px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:22px;padding:20px}
+.dl img{border-radius:14px}
+.dl h3{margin:0 0 4px;font:700 18px "Chakra Petch",sans-serif}
+.dl p{margin:0;color:var(--mute);font-size:15px}
+.dlbtn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:2px solid var(--c);color:var(--ink);font:700 17px "Chakra Petch",sans-serif;text-decoration:none}
+.dlbtn:hover{background:var(--c);color:#14111b}
+.app-mode [data-dl]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -218,11 +225,16 @@ footer a{color:var(--ink)}
     <button class="go" id="gbtn" type="submit">Inloggen</button>
     <p class="swap" id="gswap"></p>
   </form>
+  <aside class="dl" data-dl>
+    <img src="https://wander22322.github.io/pluk-tijden/icoon.png" alt="" width="56" height="56">
+    <div><h3>Download de app voor Windows</h3><p>Pak de zip uit en dubbelklik op <b>Installeren.bat</b>. Je krijgt dan een app met icoon op je bureaublad die altijd de nieuwste versie laat zien.</p></div>
+    <a class="dlbtn" href="https://wander22322.github.io/pluk-tijden/pluk-tijden-app.zip" download>Download app</a>
+  </aside>
 </section>
 <div id="app" hidden>
 <nav aria-label="Kies soort"><div class="wrap" id="nav"></div></nav>
 <main class="wrap" id="view"></main>
-<footer class="wrap">Tijden en plaatjes uit de <a href="https://docs.google.com/spreadsheets/d/15hftiG8ipXrLeWy7z2QsNTb_zG1d437wSdXkNjnrnVM/htmlview">originele sheet</a>. Tik op een plaatje om het groot te zien; met de pijltjes blader je verder. <span class="lic" id="licinfo"></span></footer>
+<footer class="wrap">Tijden en plaatjes uit de <a href="https://docs.google.com/spreadsheets/d/15hftiG8ipXrLeWy7z2QsNTb_zG1d437wSdXkNjnrnVM/htmlview">originele sheet</a>. Tik op een plaatje om het groot te zien; met de pijltjes blader je verder. <span class="lic" id="licinfo"></span> <a data-dl href="https://wander22322.github.io/pluk-tijden/pluk-tijden-app.zip" download>Download de app voor Windows</a></footer>
 </div>
 <dialog id="lb" aria-label="Afbeelding"><img id="lbimg" alt=""><div class="lbbar"><button type="button" class="g" id="lbp" aria-label="Vorige">‹</button><span id="lbcap"></span><button type="button" class="g" id="lbn" aria-label="Volgende">›</button><button type="button" id="lbx">Sluiten</button></div></dialog>
 <script src="imgs.js"></script>
@@ -425,6 +437,8 @@ function enter(name,exp){
   $("logout").addEventListener("click",()=>{try{localStorage.removeItem("pluk-user")}catch(e){}showGate("")});
   if(!started){started=true;draw();setInterval(tick,1000)}else draw();
 }
+/* in de geïnstalleerde app (of offline) geen downloadknop */
+if(location.protocol==="file:"||/[?&]app=1/.test(location.search))document.documentElement.classList.add("app-mode");
 /* accounts op dit apparaat */
 const normCode=c=>c.replace(/\s+/g,"").replace(/^PLUK-/i,"");
 const getAcc=()=>{try{return JSON.parse(localStorage.getItem("pluk-accounts")||"{}")}catch(e){return{}}};
