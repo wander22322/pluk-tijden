@@ -111,15 +111,47 @@ li.slot.on b,li.slot.on .t,li.slot.on .s{color:var(--c)}
 li.slot.on .ic{box-shadow:0 0 0 2px var(--c),0 0 14px var(--c)}
 
 /* timeline */
-.tl{position:relative}
-.tlrow{display:grid;grid-template-columns:7.2em minmax(0,1fr);align-items:center;gap:10px;margin:10px 0}
-.tlrow span{font-weight:600;font-size:15px}
-.track{position:relative;height:26px;border-radius:999px;background:radial-gradient(circle,rgba(255,255,255,.16) 1.2px,transparent 1.6px) 0 50%/25% 100% repeat-x,rgba(120,140,220,.09)}
-.bar{position:absolute;top:5px;bottom:5px;background:var(--c);opacity:.38;border-radius:999px}
-.bar.on{opacity:1;box-shadow:0 0 14px var(--c)}
-.now{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1px;background:#fff;z-index:2;border-radius:3px;box-shadow:0 0 10px #fff}
-.ticks{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:10px;font-size:13px;color:var(--mute)}
-.ticks div{display:flex;justify-content:space-between}
+.tlcard{--nm:8.2em;--gap:14px}
+.tlhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.tlhead h2{margin:0}
+.tlchip{font:800 14px Sora,sans-serif;font-variant-numeric:tabular-nums;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 0 18px -6px var(--c)}
+.tl{position:relative;padding:4px 0 30px}
+.tlrow{display:grid;grid-template-columns:var(--nm) minmax(0,1fr);align-items:center;gap:var(--gap);margin:12px 0}
+.tlname{display:grid;gap:2px;min-width:0}
+.tlname b{font:700 15px/1.2 Sora,sans-serif;overflow-wrap:anywhere}
+.tlname em{font-style:normal;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tlname em.tlnow{color:var(--c);font-weight:700}
+.tlrow.is-on .tlname b{color:var(--c);text-shadow:0 0 14px color-mix(in srgb,var(--c) 50%,transparent)}
+.tlsky,.tlhrs{margin:0}
+.sky{position:relative;height:16px;border-radius:999px;overflow:hidden;opacity:.9;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.skyin{position:absolute;inset:0 auto 0 0;width:200%;background:linear-gradient(90deg,#0b1030 0%,#141a4a 9%,#ff9a6b 13%,#7fc4ff 17%,#9ad8ff 25%,#7fc4ff 33%,#ff7a59 39%,#3a1d5c 43%,#0b1030 50%,#141a4a 59%,#ff9a6b 63%,#7fc4ff 67%,#9ad8ff 75%,#7fc4ff 83%,#ff7a59 89%,#3a1d5c 93%,#0b1030 100%)}
+.sky .moon,.sky .sun{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%}
+.sky .moon{background:#f4f1ff;box-shadow:0 0 8px #fff}
+.sky .sun{background:#ffe27a;box-shadow:0 0 10px #ffd24d}
+.hrs span.hide{visibility:hidden}
+.hrs{position:relative;height:18px;font:700 11.5px Sora,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.hrs span{position:absolute;top:2px;transform:translateX(-50%)}
+.hrs span:first-child{transform:none}.hrs span:last-child{transform:translateX(-100%)}
+.track{position:relative;height:34px;border-radius:999px;overflow:hidden;
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.35) 0 calc(var(--p)*100%),transparent 0),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 1px,transparent 1px 12.5%),
+    rgba(120,140,220,.1);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 6px 14px -8px rgba(0,0,0,.6)}
+.bar{position:absolute;top:6px;bottom:6px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));opacity:.7;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent);transition:opacity .2s,transform .2s}
+.bar.past{opacity:.22;filter:saturate(.5)}
+.bar.on{opacity:1;top:4px;bottom:4px;box-shadow:0 0 0 2px #fff,0 0 18px 2px var(--c);animation:tlpulse 2.2s ease-in-out infinite}
+.track:hover .bar{opacity:.85}.track:hover .bar.past{opacity:.35}
+@keyframes tlpulse{50%{box-shadow:0 0 0 2px #fff,0 0 28px 6px var(--c)}}
+.nowline{position:absolute;top:0;bottom:30px;width:2px;margin-left:-1px;left:calc(var(--nm) + var(--gap) + (100% - var(--nm) - var(--gap)) * var(--p));background:linear-gradient(#fff,color-mix(in srgb,#fff 40%,transparent));border-radius:2px;box-shadow:0 0 12px #fff;pointer-events:none;z-index:3}
+.nowline b{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font:800 11px Sora,sans-serif;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:999px;background:#fff;color:#14111b;white-space:nowrap;box-shadow:0 0 14px rgba(255,255,255,.6)}
+.nowline::after{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
+.tllegend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.tllegend span{display:flex;align-items:center;gap:8px}
+.tllegend .bar{position:static;display:inline-block;width:22px;height:10px;animation:none}
+.tllegend .bar.on{box-shadow:0 0 0 1.5px #fff,0 0 10px var(--c)}
+.tlchip{white-space:nowrap}
+@media(max-width:560px){.tlcard{--nm:6.6em;--gap:10px}.hrs span.minor{display:none}.tlhead h2{font-size:20px}.tlname b{font-size:13.5px}.tlname em{font-size:11.5px}.track{height:30px}}
 
 /* locations */
 .locs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
@@ -504,8 +536,23 @@ function hero(d,n){
 }
 function timeline(d,n){
   const locs=[...new Set(d.slots.map(x=>x.loc))];
-  const segs=x=>x.e0>=x.s0?[[x.s0,x.e0]]:[[x.s0,1440],[0,x.e0]];
-  return`<div class="card"><h2>Tijdlijn, 24 uur</h2><div class="tl">${locs.map(l=>`<div class="tlrow"><span>${esc(l)}</span><div class="track">${d.slots.filter(x=>x.loc===l).flatMap(x=>segs(x).map(([a,b])=>`<div class="bar${on(x,n)?" on":""}" style="left:${a/14.4}%;width:${(b-a)/14.4}%"></div>`)).join("")}<div class="now" style="left:${n/14.4}%"></div></div></div>`).join("")}<div class="ticks"><span></span><div><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div></div></div>`;
+  /* lopend venster: begint op het laatste hele 3-uur, loopt 24 uur door */
+  const T0=Math.floor(n/180)*180,P=m=>(m-T0+1440)%1440,pn=P(n);
+  const segs=x=>{const a=P(x.s0),L=len(x.s0,x.e0)||1;return a+L<=1440?[[a,a+L]]:[[a,1440],[0,a+L-1440]]};
+  const dur=m=>m<60?`${m} min`:`${Math.floor(m/60)} u${m%60?" "+(m%60)+" min":""}`;
+  const rows=locs.map(l=>{const sl=d.slots.filter(x=>x.loc===l),act=sl.find(x=>on(x,n));
+    const nx=sl.slice().sort((a,b)=>len(n,a.s0)-len(n,b.s0))[0];
+    const sub=act?`<em class="tlnow">Nu · tot ${f(act.e0)}</em>`:`<em>over ${dur(len(n,nx.s0))} · ${f(nx.s0)}</em>`;
+    const bars=sl.flatMap(x=>segs(x).map(([a,b])=>{const st=on(x,n)&&a<=pn&&pn<b?"on":(b<=pn?"past":"");const w=Math.max((b-a)/14.4,1.6);
+      return`<i class="bar ${st}" style="left:${Math.min(a/14.4,100-w)}%;width:${w}%" title="${esc(l)}: ${f(x.s0)} – ${f(x.e0)}"></i>`})).join("");
+    return`<div class="tlrow${act?" is-on":""}"><div class="tlname"><b>${esc(l)}</b>${sub}</div><div class="track">${bars}</div></div>`}).join("");
+  const hrs=[0,6,12,18,24].map(h=>({p:h/24*100,t:String(((T0/60+h)%24)).padStart(2,"0")+":00",near:Math.abs(h*60-pn)<45}));
+  return`<div class="card tlcard" style="--p:${pn/1440}"><div class="tlhead"><h2>Komende 24 uur</h2><span class="tlchip">Nu ${f(n)}</span></div>
+  <div class="tl"><div class="tlrow tlsky"><span></span><div class="sky"><div class="skyin" style="transform:translateX(-${T0/2880*100}%)"><i class="moon" style="left:1.5%"></i><i class="sun" style="left:25%"></i><i class="moon" style="left:51.5%"></i><i class="sun" style="left:75%"></i></div></div></div>
+  <div class="tlrow tlhrs"><span></span><div class="hrs">${hrs.map(h=>`<span style="left:${h.p}%" class="${h.near?"hide":""}${h.p%50?" minor":""}">${h.t}</span>`).join("")}</div></div>
+  ${rows}
+  <div class="nowline" aria-hidden="true"><b>${f(n)}</b></div></div>
+  <div class="tllegend"><span><i class="bar on"></i>Nu bezig</span><span><i class="bar"></i>Komt nog</span><span><i class="bar past"></i>Al geweest</span></div></div>`;
 }
 function list(d,n){
   const act=d.slots.filter(x=>on(x,n)),rest=d.slots.filter(x=>!on(x,n)).sort((a,b)=>len(n,a.s0)-len(n,b.s0));
