@@ -326,7 +326,7 @@ nav button.bell::after{content:"";width:8px;height:8px;margin-left:auto;margin-r
     <label for="username"><span id="ulabel">Gebruikersnaam</span><input id="username" name="username" autocomplete="username" maxlength="24" required placeholder="Bijvoorbeeld je RP-naam"></label>
     <label for="license-key">Licentiecode<textarea id="license-key" name="license-key" spellcheck="false" autocomplete="off" placeholder="PLUK-..." required></textarea></label>
     <div class="devc"><span>Jouw apparaat-code</span><b id="devc">…</b><button type="button" id="devcopy">Kopieer</button>
-      <small>Nog geen licentie? Stuur deze code en je gebruikersnaam naar de maker van de app. Je licentie werkt dan alleen met die naam op deze pc.</small></div>
+      <small>Je licentie wordt bij de eerste keer inloggen gekoppeld aan je gebruikersnaam en deze pc. Daarna werkt hij nergens anders.</small></div>
     <div class="err" id="gerr" role="alert"></div>
     <button class="go" id="gbtn" type="submit">Inloggen</button>
     <p class="swap" id="gswap"></p>
@@ -663,6 +663,7 @@ document.addEventListener("click",e=>{const z=e.target.closest("[data-img]");if(
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h&&h!==cur&&(h==="alles"||D.some(d=>d.id===h))){cur=h;draw()}});
 /* account en licentie */
 const PUB={"kty":"EC","crv":"P-256","x":"mNwgjndIKhPUCIAEdUwfp1UbfdmgvGIf9n5sNrzbdXw","y":"8n7bjvSCE-4jL6TxwOaxHuasSGn-7kDDNCX0YWekA0A"};
+const LICSRV="https://pluk-licenties.pluk-tijden.workers.dev";
 const gate=$("gate"),app=$("app"),who=$("who"),gerr=$("gerr"),gbtn=$("gbtn");
 const ub64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const today=()=>{const d=new Date();return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`};
@@ -700,6 +701,20 @@ async function check(name,code){
     if(parts[1]!==dc)return{msg:`Deze licentie hoort bij een andere pc. De apparaat-code van deze pc is ${dc}.`};
   }
   if(exp&&exp!=="0"&&today()>exp)return{msg:`Deze licentie is verlopen op ${nice(exp)}.`};
+  /* online koppelen: eerste pc + naam claimt de licentie, daarna werkt hij nergens anders */
+  const dc=await devCode(),tag=code.slice(-24)+"|"+name.toLowerCase()+"|"+dc;
+  let r=null;
+  try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
+    const res=await fetch(LICSRV+"/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name,device:dc}),signal:ac.signal});
+    clearTimeout(to);r=await res.json()}catch(e){r=null}
+  if(r&&r.ok){try{localStorage.setItem("pluk-claim",tag)}catch(e){}}
+  else if(r){
+    if(r.reason==="pc")return{msg:"Deze licentie is al gekoppeld aan een andere pc. Vraag de maker van de app om hem los te maken."};
+    if(r.reason==="naam")return{msg:"Deze licentie is al gekoppeld aan een andere gebruikersnaam."};
+    if(r.reason==="verlopen")return{msg:"Deze licentie is verlopen."};
+    return{msg:"Deze licentiecode klopt niet."}}
+  else{let t=null;try{t=localStorage.getItem("pluk-claim")}catch(e){}
+    if(t!==tag)return{msg:"Geen verbinding met de licentieserver. Controleer je internet en probeer het opnieuw."}}
   return{ok:true,exp:exp&&exp!=="0"?exp:null};
 }
 let started=false;
