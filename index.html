@@ -111,47 +111,88 @@ li.slot.on b,li.slot.on .t,li.slot.on .s{color:var(--c)}
 li.slot.on .ic{box-shadow:0 0 0 2px var(--c),0 0 14px var(--c)}
 
 /* timeline */
-.tlcard{--nm:8.2em;--gap:14px}
-.tlhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
-.tlhead h2{margin:0}
-.tlchip{font:800 14px Sora,sans-serif;font-variant-numeric:tabular-nums;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 0 18px -6px var(--c)}
-.tl{position:relative;padding:4px 0 30px}
-.tlrow{display:grid;grid-template-columns:var(--nm) minmax(0,1fr);align-items:center;gap:var(--gap);margin:12px 0}
-.tlname{display:grid;gap:2px;min-width:0}
-.tlname b{font:700 15px/1.2 Sora,sans-serif;overflow-wrap:anywhere}
-.tlname em{font-style:normal;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
-.tlname em.tlnow{color:var(--c);font-weight:700}
+.tlcard{--nm:9.6em;--gap:14px;position:relative;overflow:hidden;isolation:isolate;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 10%,rgba(22,26,52,.92)),rgba(12,14,32,.94) 55%);
+  border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));
+  box-shadow:0 30px 60px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.03) inset,0 0 60px -30px var(--c)}
+.tlglow{position:absolute;inset:-40% -20% auto auto;width:70%;height:90%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 30%,transparent),transparent);filter:blur(10px);animation:tlglow 8s ease-in-out infinite alternate}
+@keyframes tlglow{to{transform:translate(-12%,10%) scale(1.15);opacity:.7}}
+.tlhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.tlhead h2{margin:0;font-size:clamp(22px,3vw,28px);letter-spacing:-.01em;background:linear-gradient(90deg,#fff,color-mix(in srgb,var(--c) 55%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tlsub{margin:6px 0 0;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.tlsub .tllive{white-space:nowrap}
+.tlname em.tlnow{white-space:nowrap}
+.tlsub b{color:var(--ink)}
+.tlsub .tllive{color:var(--c);display:inline-flex;align-items:center;gap:6px;font-weight:800}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 0 var(--c);animation:tldot 1.8s ease-out infinite;flex:none}
+@keyframes tldot{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 70%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+.tlchip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font:800 15px Sora,sans-serif;font-variant-numeric:tabular-nums;padding:8px 16px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,rgba(10,12,30,.6));color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 0 22px -8px var(--c),inset 0 1px 0 rgba(255,255,255,.08)}
+.tl{position:relative;padding:4px 0 34px;container-type:inline-size}
+@container (max-width:520px){.hrs span.minor{display:none}}
+.tlcard{align-self:start}
+.tlrow{display:grid;grid-template-columns:var(--nm) minmax(0,1fr);align-items:center;gap:var(--gap);margin:10px 0}
+.tlrow:not(.tlsky):not(.tlhrs){padding:8px 10px 8px 8px;margin:10px -10px 10px -8px;border-radius:24px;transition:background .25s}
+.tlrow:not(.tlsky):not(.tlhrs):hover{background:rgba(255,255,255,.035)}
+.tlrow.is-on{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 14%,transparent),transparent 70%)!important}
+.tlname{display:flex;align-items:center;gap:10px;min-width:0}
+.tlname>div{display:grid;gap:3px;min-width:0}
+.tlpic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--p2) center/cover;display:grid;place-items:center;font:800 15px Sora,sans-serif;color:var(--c);box-shadow:0 0 0 2px rgba(255,255,255,.1),0 6px 14px -6px rgba(0,0,0,.7)}
+.tlrow.is-on .tlpic{box-shadow:0 0 0 2px var(--c),0 0 16px var(--c)}
+.tlname b{font:700 15px/1.15 Sora,sans-serif;overflow-wrap:anywhere}
+.tlname em{font-style:normal;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+.tlname em.tlnow{color:var(--c);font-weight:800}
+.tlname em .dot{width:6px;height:6px}
 .tlrow.is-on .tlname b{color:var(--c);text-shadow:0 0 14px color-mix(in srgb,var(--c) 50%,transparent)}
 .tlsky,.tlhrs{margin:0}
-.sky{position:relative;height:16px;border-radius:999px;overflow:hidden;opacity:.9;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.sky{position:relative;height:18px;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 4px 18px -8px rgba(127,196,255,.5)}
 .skyin{position:absolute;inset:0 auto 0 0;width:200%;background:linear-gradient(90deg,#0b1030 0%,#141a4a 9%,#ff9a6b 13%,#7fc4ff 17%,#9ad8ff 25%,#7fc4ff 33%,#ff7a59 39%,#3a1d5c 43%,#0b1030 50%,#141a4a 59%,#ff9a6b 63%,#7fc4ff 67%,#9ad8ff 75%,#7fc4ff 83%,#ff7a59 89%,#3a1d5c 93%,#0b1030 100%)}
-.sky .moon,.sky .sun{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%}
-.sky .moon{background:#f4f1ff;box-shadow:0 0 8px #fff}
-.sky .sun{background:#ffe27a;box-shadow:0 0 10px #ffd24d}
-.hrs span.hide{visibility:hidden}
-.hrs{position:relative;height:18px;font:700 11.5px Sora,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
-.hrs span{position:absolute;top:2px;transform:translateX(-50%)}
+.skyin::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.8) .6px,transparent 1px) 0 0/14px 9px,linear-gradient(180deg,rgba(255,255,255,.18),transparent 60%);mix-blend-mode:screen;opacity:.5}
+.sky .moon,.sky .sun{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;z-index:1}
+.sky .moon{background:radial-gradient(circle at 35% 35%,#fff,#d9d4ff);box-shadow:0 0 10px #fff}
+.sky .sun{background:radial-gradient(circle at 40% 40%,#fff6c2,#ffc93d);box-shadow:0 0 14px #ffd24d,0 0 28px rgba(255,210,77,.5)}
+.hrs{position:relative;height:20px;font:700 11.5px Sora,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.hrs span{position:absolute;top:3px;transform:translateX(-50%)}
 .hrs span:first-child{transform:none}.hrs span:last-child{transform:translateX(-100%)}
-.track{position:relative;height:34px;border-radius:999px;overflow:hidden;
+.hrs span.hide{visibility:hidden}
+.lane{position:relative;padding-top:18px}
+.track{position:relative;height:38px;border-radius:999px;overflow:hidden;
   background:
-    linear-gradient(90deg,rgba(0,0,0,.35) 0 calc(var(--p)*100%),transparent 0),
-    repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 1px,transparent 1px 12.5%),
-    rgba(120,140,220,.1);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 6px 14px -8px rgba(0,0,0,.6)}
-.bar{position:absolute;top:6px;bottom:6px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));opacity:.7;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent);transition:opacity .2s,transform .2s}
-.bar.past{opacity:.22;filter:saturate(.5)}
-.bar.on{opacity:1;top:4px;bottom:4px;box-shadow:0 0 0 2px #fff,0 0 18px 2px var(--c);animation:tlpulse 2.2s ease-in-out infinite}
-.track:hover .bar{opacity:.85}.track:hover .bar.past{opacity:.35}
-@keyframes tlpulse{50%{box-shadow:0 0 0 2px #fff,0 0 28px 6px var(--c)}}
-.nowline{position:absolute;top:0;bottom:30px;width:2px;margin-left:-1px;left:calc(var(--nm) + var(--gap) + (100% - var(--nm) - var(--gap)) * var(--p));background:linear-gradient(#fff,color-mix(in srgb,#fff 40%,transparent));border-radius:2px;box-shadow:0 0 12px #fff;pointer-events:none;z-index:3}
-.nowline b{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font:800 11px Sora,sans-serif;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:999px;background:#fff;color:#14111b;white-space:nowrap;box-shadow:0 0 14px rgba(255,255,255,.6)}
-.nowline::after{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
-.tllegend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
-.tllegend span{display:flex;align-items:center;gap:8px}
-.tllegend .bar{position:static;display:inline-block;width:22px;height:10px;animation:none}
+    linear-gradient(90deg,rgba(0,0,0,.38) 0 calc(var(--p)*100%),transparent 0),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 12.5%),
+    linear-gradient(180deg,rgba(150,170,255,.12),rgba(120,140,220,.05));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 8px 16px -10px rgba(0,0,0,.7)}
+.night{position:absolute;top:0;bottom:0;background:radial-gradient(circle,rgba(255,255,255,.55) .7px,transparent 1.2px) 3px 4px/17px 11px,radial-gradient(circle,rgba(255,255,255,.3) .6px,transparent 1px) 11px 9px/23px 13px,linear-gradient(180deg,rgba(20,24,70,.55),rgba(10,12,40,.35))}
+.bar{position:absolute;top:7px;bottom:7px;border-radius:999px;overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff) 0%,var(--c) 55%,color-mix(in srgb,var(--c) 75%,#000) 100%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 70%,transparent),0 4px 12px -4px color-mix(in srgb,var(--c) 80%,transparent);opacity:.82;transition:opacity .2s,transform .2s,filter .2s;transform-origin:left center}
+.bar::after{content:"";position:absolute;left:12%;right:12%;top:2px;height:35%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
+.bar.next{opacity:1;box-shadow:0 0 0 1.5px color-mix(in srgb,#fff 70%,var(--c)),0 0 16px -2px var(--c)}
+.bar.past{opacity:.2;filter:saturate(.4)}
+.bar.on{opacity:1;top:5px;bottom:5px;box-shadow:0 0 0 2px #fff,0 0 20px 3px var(--c);animation:tlpulse 2.2s ease-in-out infinite}
+.track:hover .bar:not(.past){filter:brightness(1.15)}
+.bar:hover{transform:scaleY(1.12)}
+@keyframes tlpulse{50%{box-shadow:0 0 0 2px #fff,0 0 30px 7px var(--c)}}
+.intro .bar{animation:tlgrow .7s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i)*35ms)}
+.intro .bar.on{animation:tlgrow .7s cubic-bezier(.2,.9,.3,1.2) both,tlpulse 2.2s ease-in-out .7s infinite}
+@keyframes tlgrow{from{transform:scaleX(0);opacity:0}}
+.tltag{position:absolute;top:-1px;transform:translateX(-50%);z-index:2;font:800 10.5px Sora,sans-serif;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:999px;background:rgba(10,12,30,.9);color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);white-space:nowrap;box-shadow:0 4px 10px -4px rgba(0,0,0,.8)}
+.tltag.on{background:var(--c);color:#14111b;border-color:transparent}
+.tltag::after{content:"";position:absolute;left:50%;bottom:-4px;margin-left:-3px;border:3px solid transparent;border-top-color:color-mix(in srgb,var(--c) 55%,transparent);border-bottom:0}
+.tltag.on::after{border-top-color:var(--c)}
+.nowline{position:absolute;top:0;bottom:34px;width:2px;margin-left:-1px;left:calc(var(--nm) + var(--gap) + (100% - var(--nm) - var(--gap)) * var(--p));background:linear-gradient(#fff,rgba(255,255,255,.75) 70%,rgba(255,255,255,.2));border-radius:2px;box-shadow:0 0 10px #fff,0 0 24px color-mix(in srgb,var(--c) 70%,transparent);pointer-events:none;z-index:3}
+.nowline::before{content:"";position:absolute;inset:0 -8px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent)}
+.nowline .ring{position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+.nowline .ring::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #fff;animation:tlring 2s ease-out infinite}
+@keyframes tlring{to{transform:scale(2.6);opacity:0}}
+.nowline b{position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);font:800 12px Sora,sans-serif;font-variant-numeric:tabular-nums;padding:3px 10px;border-radius:999px;background:#fff;color:#14111b;white-space:nowrap;box-shadow:0 0 18px rgba(255,255,255,.55)}
+.tllegend{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07);font-size:12.5px;color:var(--mute)}
+.tllegend span{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 8px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.tllegend .bar{position:relative;top:auto;bottom:auto;display:inline-block;width:22px;height:10px;animation:none!important;transform:none}
 .tllegend .bar.on{box-shadow:0 0 0 1.5px #fff,0 0 10px var(--c)}
-.tlchip{white-space:nowrap}
-@media(max-width:560px){.tlcard{--nm:6.6em;--gap:10px}.hrs span.minor{display:none}.tlhead h2{font-size:20px}.tlname b{font-size:13.5px}.tlname em{font-size:11.5px}.track{height:30px}}
+.tllegend .night{position:relative;display:inline-block;width:22px;height:10px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+@media (prefers-reduced-motion:reduce){.tlcard *,.tlcard{animation:none!important}}
+@media(max-width:560px){.tlcard{--nm:6.8em;--gap:10px}.hrs span.minor{display:none}.tlpic{display:none}.tlname{gap:7px}.tlname b{font-size:13px}.tlname em{font-size:11.5px}.track{height:32px}.tlsub{font-size:13px}.tlchip{padding:6px 12px;font-size:13px}}
 
 /* locations */
 .locs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
@@ -540,19 +581,30 @@ function timeline(d,n){
   const T0=Math.floor(n/180)*180,P=m=>(m-T0+1440)%1440,pn=P(n);
   const segs=x=>{const a=P(x.s0),L=len(x.s0,x.e0)||1;return a+L<=1440?[[a,a+L]]:[[a,1440],[0,a+L-1440]]};
   const dur=m=>m<60?`${m} min`:`${Math.floor(m/60)} u${m%60?" "+(m%60)+" min":""}`;
-  const rows=locs.map(l=>{const sl=d.slots.filter(x=>x.loc===l),act=sl.find(x=>on(x,n));
-    const nx=sl.slice().sort((a,b)=>len(n,a.s0)-len(n,b.s0))[0];
-    const sub=act?`<em class="tlnow">Nu · tot ${f(act.e0)}</em>`:`<em>over ${dur(len(n,nx.s0))} · ${f(nx.s0)}</em>`;
-    const bars=sl.flatMap(x=>segs(x).map(([a,b])=>{const st=on(x,n)&&a<=pn&&pn<b?"on":(b<=pn?"past":"");const w=Math.max((b-a)/14.4,1.6);
-      return`<i class="bar ${st}" style="left:${Math.min(a/14.4,100-w)}%;width:${w}%" title="${esc(l)}: ${f(x.s0)} – ${f(x.e0)}"></i>`})).join("");
-    return`<div class="tlrow${act?" is-on":""}"><div class="tlname"><b>${esc(l)}</b>${sub}</div><div class="track">${bars}</div></div>`}).join("");
+  /* nacht (21:00 tot 06:00) in het venster, voor de sterrenhemel in de banen */
+  const nights=[[1260,180],[0,360]].flatMap(([s,L])=>{const a=P(s);return a+L<=1440?[[a,a+L]]:[[a,1440],[0,a+L-1440]]})
+    .map(([a,b])=>`<i class="night" style="left:${a/14.4}%;width:${(b-a)/14.4}%"></i>`).join("");
+  let all=[];
+  const rows=locs.map((l,ri)=>{const sl=d.slots.filter(x=>x.loc===l),act=sl.find(x=>on(x,n));
+    const nx=sl.slice().sort((a,b)=>len(n,a.s0)-len(n,b.s0))[0];all.push(...sl);
+    const k=d.pics?.[l];
+    const sub=act?`<em class="tlnow"><i class="dot"></i>Nu · tot ${f(act.e0)}</em>`:`<em>over ${dur(len(n,nx.s0))}</em>`;
+    let tag="";
+    const bars=sl.flatMap(x=>segs(x).map(([a,b],si)=>{const st=on(x,n)&&a<=pn&&pn<b?"on":(b<=pn?"past":"");const w=Math.max((b-a)/14.4,1.8),left=Math.min(a/14.4,100-w);
+      if(!act&&x===nx&&si===0)tag=`<span class="tltag" style="left:${left+w/2}%">${f(x.s0)}</span>`;
+      if(st==="on")tag=`<span class="tltag on" style="left:${Math.min(97,Math.max(3,left+w/2))}%">tot ${f(x.e0)}</span>`;
+      return`<i class="bar ${st}${x===nx&&!act?" next":""}" style="left:${left}%;width:${w}%;--i:${ri*3+si}" title="${esc(l)}: ${f(x.s0)} – ${f(x.e0)}"></i>`})).join("");
+    return`<div class="tlrow${act?" is-on":""}"><div class="tlname"><span class="tlpic"${k?` style="${bg(k)}"`:""}>${k?"":esc(l.slice(0,1))}</span><div><b>${esc(l)}</b>${sub}</div></div><div class="lane">${tag}<div class="track">${nights}${bars}</div></div></div>`}).join("");
+  const A=all.filter(x=>on(x,n)),N=all.slice().sort((a,b)=>len(n,a.s0)-len(n,b.s0)).find(x=>!on(x,n));
+  const head=A.length?`<b class="tllive"><i class="dot"></i>Nu bezig</b> ${esc(A[0].loc)} tot ${f(A[0].e0)}`:N?`Volgende: <b>${esc(N.loc)}</b> om ${f(N.s0)} · over ${dur(len(n,N.s0))}`:"";
   const hrs=[0,6,12,18,24].map(h=>({p:h/24*100,t:String(((T0/60+h)%24)).padStart(2,"0")+":00",near:Math.abs(h*60-pn)<45}));
-  return`<div class="card tlcard" style="--p:${pn/1440}"><div class="tlhead"><h2>Komende 24 uur</h2><span class="tlchip">Nu ${f(n)}</span></div>
+  const intro=timeline.last!==d.id;timeline.last=d.id;
+  return`<div class="card tlcard${intro?" intro":""}" style="--p:${pn/1440}"><div class="tlglow" aria-hidden="true"></div><div class="tlhead"><div><h2>Komende 24 uur</h2><p class="tlsub">${head}</p></div><span class="tlchip"><i class="dot"></i>${f(n)}</span></div>
   <div class="tl"><div class="tlrow tlsky"><span></span><div class="sky"><div class="skyin" style="transform:translateX(-${T0/2880*100}%)"><i class="moon" style="left:1.5%"></i><i class="sun" style="left:25%"></i><i class="moon" style="left:51.5%"></i><i class="sun" style="left:75%"></i></div></div></div>
   <div class="tlrow tlhrs"><span></span><div class="hrs">${hrs.map(h=>`<span style="left:${h.p}%" class="${h.near?"hide":""}${h.p%50?" minor":""}">${h.t}</span>`).join("")}</div></div>
   ${rows}
-  <div class="nowline" aria-hidden="true"><b>${f(n)}</b></div></div>
-  <div class="tllegend"><span><i class="bar on"></i>Nu bezig</span><span><i class="bar"></i>Komt nog</span><span><i class="bar past"></i>Al geweest</span></div></div>`;
+  <div class="nowline" aria-hidden="true"><i class="ring"></i><b>${f(n)}</b></div></div>
+  <div class="tllegend"><span><i class="bar on"></i>Nu bezig</span><span><i class="bar"></i>Komt nog</span><span><i class="bar past"></i>Al geweest</span><span><i class="night"></i>Nacht</span></div></div>`;
 }
 function list(d,n){
   const act=d.slots.filter(x=>on(x,n)),rest=d.slots.filter(x=>!on(x,n)).sort((a,b)=>len(n,a.s0)-len(n,b.s0));
