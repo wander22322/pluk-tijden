@@ -233,7 +233,16 @@ nav button.bell::after{content:"";width:8px;height:8px;margin-left:auto;margin-r
 .toast.out{animation:tout .5s ease both}
 @keyframes tin{from{opacity:0;transform:translateY(16px) scale(.96)}}
 @keyframes tout{to{opacity:0;transform:translateX(30px)}}
-@media(max-width:700px){.nrow{border-radius:24px}.nlead{flex:1 1 100%}}
+.nsnd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px 12px 20px;border-radius:999px;background:linear-gradient(90deg,rgba(255,209,102,.13),rgba(255,77,109,.10));border:1px solid rgba(255,209,102,.3)}
+.nsnd .nname svg{color:var(--gold)}
+.nsnd small{display:block;font-weight:500;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.nbtn{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(10,14,30,.7);font:700 14px "Plus Jakarta Sans",sans-serif;color:var(--ink);cursor:pointer}
+.nbtn:hover{border-color:var(--gold)}
+.nbtn:has(input:focus-visible){outline:3px solid #fff;outline-offset:3px}
+.twrap{display:grid;gap:6px}
+.nbtn{position:relative}.sr{position:absolute;inset:0;width:1px;height:1px;opacity:0;overflow:hidden}
+.tstop{justify-self:end;min-height:40px;padding:0 18px;border-radius:999px;border:0;background:var(--c);color:#14111b;font:700 14px Sora,sans-serif;cursor:pointer;box-shadow:0 0 18px -4px var(--c)}
+@media(max-width:700px){.nrow,.nsnd{border-radius:24px}.nlead{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -526,15 +535,32 @@ function nRow(d,compact){const o=getN()[d.id]||{};const onn=!!o.on,lead=o.lead??
   <label class="nlead">Wanneer<select data-lead="${d.id}"${onn?"":" disabled"}>${LEADS.map(v=>`<option value="${v}"${v===lead?" selected":""}>${v?v+" min van tevoren":"Als het begint"}</option>`).join("")}</select></label>
   <button type="button" class="sw" role="switch" aria-checked="${onn}" data-nid="${d.id}" aria-label="Melding voor ${esc(d.n)}"><i></i></button></div>`}
 function notifBar(d){return`<div class="nbar">${nRow(d,false)}<p class="nnote">${permTxt()}</p></div>`}
-function notifPanel(){const L=D.filter(d=>d.slots.length);return`<h2 class="sec">Meldingen</h2><p class="sub">Kies per soort of je een melding wilt als een pluk begint. ${permTxt()}</p><div class="card npanel">${L.map(d=>nRow(d,true)).join("")}<button type="button" class="ntest" data-ntest>${BELL}Stuur een testmelding</button></div>`}
+function notifPanel(){const L=D.filter(d=>d.slots.length);return`<h2 class="sec">Meldingen</h2><p class="sub">Kies per soort of je een melding wilt als een pluk begint. ${permTxt()}</p><div class="card npanel">${sndRow()}${L.map(d=>nRow(d,true)).join("")}<button type="button" class="ntest" data-ntest>${BELL}Stuur een testmelding</button></div>`}
 function bells(){const o=getN();nav.querySelectorAll("button[data-id]").forEach(b=>b.classList.toggle("bell",!!o[b.dataset.id]?.on))}
 let actx=null;
 function chime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const t=actx.currentTime;
   [[880,0],[1175,.16],[1568,.32]].forEach(([fq,dl])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=fq;g.gain.setValueAtTime(0,t+dl);g.gain.linearRampToValueAtTime(.18,t+dl+.02);g.gain.exponentialRampToValueAtTime(.001,t+dl+.6);o.connect(g).connect(actx.destination);o.start(t+dl);o.stop(t+dl+.65)})}catch(e){}}
-function toast(title,body,c,id){const box=$("toasts");const t=document.createElement("button");t.type="button";t.className="toast";t.style.setProperty("--c",c);
+function toast(title,body,c,id,long){const box=$("toasts");const w=document.createElement("div");w.className="twrap";
+  const t=document.createElement("button");t.type="button";t.className="toast";t.style.setProperty("--c",c);
   t.innerHTML=`${BELL}<span><b></b><span></span></span>`;t.querySelector("b").textContent=title;t.querySelector("span span").textContent=body;
-  t.addEventListener("click",()=>{t.remove();if(id)pick(id)});box.appendChild(t);setTimeout(()=>t.classList.add("out"),11500);setTimeout(()=>t.remove(),12000)}
-function notify(title,body,c,id){chime();toast(title,body,c,id);
+  t.addEventListener("click",()=>{stopSnd();w.remove();if(id)pick(id)});w.appendChild(t);
+  if(long){const s=document.createElement("button");s.type="button";s.className="tstop";s.textContent="Stop geluid";s.style.setProperty("--c",c);s.addEventListener("click",stopSnd);w.appendChild(s)}
+  box.appendChild(w);const life=long?60000:12000;setTimeout(()=>t.classList.add("out"),life-500);setTimeout(()=>w.remove(),life)}
+/* eigen geluid: alleen bewaard in deze browser (IndexedDB), nooit geüpload */
+let snd={name:"",buf:null},src=null;
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open("pluk",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idbGet=async k=>{const db=await idb();return new Promise(ok=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})};
+const idbSet=async(k,v)=>{const db=await idb();return new Promise(ok=>{const t=db.transaction("kv","readwrite");v==null?t.objectStore("kv").delete(k):t.objectStore("kv").put(v,k);t.oncomplete=()=>ok()})};
+const ac=()=>(actx=actx||new (window.AudioContext||window.webkitAudioContext)());
+async function loadSnd(rec){snd={name:"",buf:null};if(!rec?.blob)return;try{snd={name:rec.name,buf:await ac().decodeAudioData(await rec.blob.arrayBuffer())}}catch(e){snd={name:"",buf:null}}}
+idbGet("geluid").then(loadSnd).then(()=>{if(cur==="alles"&&!app.hidden)draw()}).catch(()=>{});
+addEventListener("pointerdown",()=>{if(actx&&actx.state!=="running")actx.resume()},true);
+function stopSnd(){if(src){try{src.stop()}catch(e){}src=null}document.querySelectorAll(".tstop").forEach(b=>b.remove())}
+function alarm(){if(!snd.buf){chime();return false}stopSnd();try{const c=ac();c.resume&&c.resume();src=c.createBufferSource();src.buffer=snd.buf;const g=c.createGain();g.gain.value=.9;src.connect(g).connect(c.destination);src.onended=()=>{src=null;document.querySelectorAll(".tstop").forEach(b=>b.remove())};src.start();return true}catch(e){chime();return false}}
+function sndRow(){return`<div class="nsnd"><span class="nname">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'}<span>Geluid<small>${snd.buf?esc(snd.name):"Standaard belletje"}</small></span></span>
+  <label class="nbtn">Eigen geluid kiezen<input type="file" accept="audio/*" data-snd class="sr"></label>
+  <button type="button" class="nbtn" data-sndtest>Probeer</button>${snd.buf?`<button type="button" class="nbtn" data-sndreset>Standaard</button>`:""}</div>`}
+function notify(title,body,c,id){const long=alarm();toast(title,body,c,id,long);
   try{if("Notification" in window&&Notification.permission==="granted"){const nn=new Notification(title,{body,icon:"https://wander22322.github.io/pluk-tijden/icoon.png",tag:title+body});nn.onclick=()=>{focus();if(id)pick(id);nn.close()}}}catch(e){}}
 let lastN=-1;
 function checkNotify(){if(app.hidden)return;const n=Math.floor(secNow()/60);if(n===lastN)return;lastN=n;const o=getN();
@@ -547,6 +573,15 @@ document.addEventListener("click",async e=>{
     bells();draw();return}
   if(e.target.closest("[data-ntest]")){if("Notification" in window&&Notification.permission==="default"){try{await Notification.requestPermission()}catch(err){}}notify("Pluk tijden","Zo ziet een melding eruit. Fijne feestdagen!","#ff4d6d");draw()}
 });
+document.addEventListener("click",async e=>{
+  if(e.target.closest("[data-sndtest]")){ac().resume();if(src)stopSnd();else if(alarm())toast("Pluk tijden",`Je eigen geluid: ${snd.name}`,"#ff4d6d",null,true);return}
+  if(e.target.closest("[data-sndreset]")){stopSnd();await idbSet("geluid",null);snd={name:"",buf:null};draw()}
+});
+document.addEventListener("change",async e=>{const f=e.target.closest("[data-snd]");if(!f||!f.files[0])return;const file=f.files[0];
+  if(file.size>25*1024*1024){toast("Bestand te groot","Kies een geluid kleiner dan 25 MB.","#ff4d6d");return}
+  ac().resume();const rec={name:file.name.replace(/\.[^.]+$/,""),blob:file};await loadSnd(rec);
+  if(!snd.buf){toast("Dit bestand werkt niet","Kies een mp3, m4a, wav of ogg bestand.","#ff4d6d");return}
+  await idbSet("geluid",rec);draw();toast("Geluid opgeslagen",`${snd.name} speelt nu bij elke melding.`,"#3ddc97")});
 document.addEventListener("change",e=>{const s=e.target.closest("[data-lead]");if(!s)return;const o=getN(),id=s.dataset.lead;o[id]={...(o[id]||{on:true}),lead:+s.value};setN(o);draw()});
 /* lightbox */
 const lb=$("lb"),lbimg=$("lbimg"),lbcap=$("lbcap");let group=[],gi=0;
