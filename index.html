@@ -552,7 +552,7 @@ function nRow(d,compact){const o=getN()[d.id]||{};const onn=!!o.on,lead=o.lead??
   return`<div class="nrow${onn?" is-on":""}" style="--c:${d.c}">${compact?`<span class="nname">${ico(d.id)}${esc(d.n)}</span>`:`<span class="nname">${BELL}Melding voor ${esc(d.n)}</span>`}
   <label class="nlead">Wanneer<select data-lead="${d.id}"${onn?"":" disabled"}>${LEADS.map(v=>`<option value="${v}"${v===lead?" selected":""}>${v?v+" min van tevoren":"Als het begint"}</option>`).join("")}</select></label>
   <button type="button" class="sw" role="switch" aria-checked="${onn}" data-nid="${d.id}" aria-label="Melding voor ${esc(d.n)}"><i></i></button></div>`}
-function notifBar(d){return`<div class="nbar">${nRow(d,false)}<div class="nfoot"><p class="nnote">${permTxt()}<br>Mini-timer zonder link erboven: open <b>Pluk mini-timer</b> op je bureaublad.</p>${miniBtn(d)}</div></div>`}
+function notifBar(d){return`<div class="nbar">${nRow(d,false)}<div class="nfoot"><p class="nnote">${permTxt()}</p>${miniBtn(d)}</div></div>`}
 function notifPanel(){const L=D.filter(d=>d.slots.length);return`<h2 class="sec">Meldingen</h2><p class="sub">Kies per soort of je een melding wilt als een pluk begint. ${permTxt()}</p><div class="card npanel">${sndRow()}${L.map(d=>nRow(d,true)).join("")}<button type="button" class="ntest" data-ntest>${BELL}Stuur een testmelding</button></div>`}
 function bells(){const o=getN();nav.querySelectorAll("button[data-id]").forEach(b=>b.classList.toggle("bell",!!o[b.dataset.id]?.on))}
 let actx=null;
@@ -619,7 +619,8 @@ function miniHTML(){const d=D.find(x=>x.id===miniId);if(!d)return"";const s=secN
   return`<div class="m" style="--c:${d.c}"><div class="h">${ico(d.id)}<b>${esc(d.n)}</b><span class="p">${esc(place)}</span><span class="l${a?" on":""}">${lab}</span></div><div class="row"><div class="t">${left}</div>${pc!=null?`<div class="g"><i style="width:${pc.toFixed(1)}%"></i></div>`:""}</div></div>`}
 function renderMini(){if(!miniId||document.documentElement.classList.contains("mini-mode"))return;const h=miniHTML();if(miniWin&&!miniWin.closed){const r=miniWin.document.getElementById("r");if(r)r.innerHTML=h}else{const fl=$("float");fl.hidden=false;fl.querySelector(".fin").innerHTML=h}}
 setInterval(renderMini,1000);
-function closeMini(){miniId=null;if(miniWin&&!miniWin.closed)miniWin.close();miniWin=null;$("float").hidden=true;draw()}
+function closeMini(){if(extLive()){try{localStorage.setItem("pluk-mini-close",String(Date.now()));localStorage.removeItem("pluk-mini-live")}catch(e){}extKey=""}
+  miniId=null;if(miniWin&&!miniWin.closed)miniWin.close();miniWin=null;$("float").hidden=true;draw()}
 async function openMini(id){miniId=id;
   if("documentPictureInPicture" in window&&!(miniWin&&!miniWin.closed)){
     try{miniWin=await documentPictureInPicture.requestWindow({width:230,height:72});
@@ -629,9 +630,19 @@ async function openMini(id){miniId=id;
       miniWin.addEventListener("pagehide",()=>{miniWin=null;miniId=null;draw()});$("float").hidden=true}
     catch(e){miniWin=null}}
   renderMini();draw()}
-const miniOpen=id=>miniId===id&&((miniWin&&!miniWin.closed)||!$("float").hidden);
+/* venster zonder link (pluktimer:), geopend via de installatie; praat met de app via localStorage */
+const extLive=()=>{try{const v=JSON.parse(localStorage.getItem("pluk-mini-live")||"null");return v&&Date.now()-v.t<5000?v:null}catch(e){return null}};
+let extWait=null,extKey="";
+function launchExt(id){try{localStorage.setItem("pluk-mini",id)}catch(e){}
+  const a=document.createElement("a");a.href="pluktimer:"+id;document.body.appendChild(a);a.click();a.remove();
+  clearTimeout(extWait);extWait=setTimeout(()=>{if(!extLive()){toast("Mini-timer","Het venster zonder link ging niet open. Installeer de app opnieuw om dat te krijgen. Nu opent de gewone mini-timer.",D.find(x=>x.id===id)?.c||"#ff4d6d");openMini(id)}},15000)}
+setInterval(()=>{if(document.documentElement.classList.contains("mini-mode"))return;const x=extLive(),k=x?x.id:"";if(k&&miniWin&&!miniWin.closed){miniWin.close();miniWin=null}if(k&&!$("float").hidden){$("float").hidden=true}if(k!==extKey){extKey=k;if(k)miniId=null;if(!document.documentElement.classList.contains("mini-mode")&&started)draw()}},1500);
+const miniOpen=id=>{const x=extLive();if(x)return x.id===id;return miniId===id&&((miniWin&&!miniWin.closed)||!$("float").hidden)};
 function miniBtn(d){const o=miniOpen(d.id);return`<button type="button" class="minibtn${o?" is-on":""}" data-mini="${d.id}" style="--c:${d.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="5"/><rect x="11" y="11" width="8" height="6" rx="2" fill="currentColor"/></svg>${o?"Mini-timer sluiten":"Mini-timer in beeld"}</button>`}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-mini]");if(b){const id=b.dataset.mini;if(miniOpen(id))closeMini();else openMini(id);return}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mini]");if(b){const id=b.dataset.mini;if(miniOpen(id)){closeMini();return}
+    if(extLive()){try{localStorage.setItem("pluk-mini",id);localStorage.setItem("pluk-mini-live",JSON.stringify({id,t:Date.now()}))}catch(e){}extKey=id;draw();return}
+    if(document.documentElement.classList.contains("app-mode")){launchExt(id);return}
+    openMini(id);return}
   if(e.target.closest("[data-miniclose]"))closeMini()});
 /* lightbox */
 const lb=$("lb"),lbimg=$("lbimg"),lbcap=$("lbcap");let group=[],gi=0;
@@ -721,10 +732,16 @@ if(MINI){document.documentElement.classList.add("mini-mode");document.title="Plu
   let saved=null;try{saved=JSON.parse(localStorage.getItem("pluk-user")||"null")}catch(e){}
   if(MINI){const r=saved?.name&&saved?.code?await check(saved.name,saved.code):{ok:false};
     if(!r.ok){$("r").innerHTML='<div class="m" style="--c:#ff4d6d"><div class="h"><b>Pluk timer</b></div><div class="p" style="white-space:normal">Log eerst in in de app Pluk tijden.</div></div>';return}
-    const L=D.filter(d=>d.slots.length);let id=null;try{id=localStorage.getItem("pluk-mini")}catch(e){}
+    const L=D.filter(d=>d.slots.length);let id=(location.search.match(/[?&]cat=([a-z]+)/)||[])[1]||null;
+    if(!L.some(d=>d.id===id)){try{id=localStorage.getItem("pluk-mini")}catch(e){}}
     if(!L.some(d=>d.id===id))id=L[0].id;miniId=id;
-    const paint=()=>{$("r").innerHTML=miniHTML()};paint();setInterval(paint,1000);
-    $("r").addEventListener("click",()=>{const i=L.findIndex(d=>d.id===miniId);miniId=L[(i+1)%L.length].id;try{localStorage.setItem("pluk-mini",miniId)}catch(e){}paint()});
+    const paint=()=>{$("r").innerHTML=miniHTML()};
+    const beat=()=>{try{localStorage.setItem("pluk-mini",miniId);localStorage.setItem("pluk-mini-live",JSON.stringify({id:miniId,t:Date.now()}))}catch(e){}};
+    paint();beat();setInterval(paint,1000);setInterval(beat,2000);
+    $("r").addEventListener("click",()=>{const i=L.findIndex(d=>d.id===miniId);miniId=L[(i+1)%L.length].id;beat();paint()});
+    addEventListener("storage",e=>{if(e.key==="pluk-mini"&&L.some(d=>d.id===e.newValue)&&e.newValue!==miniId){miniId=e.newValue;paint()}
+      if(e.key==="pluk-mini-close"){try{localStorage.removeItem("pluk-mini-live")}catch(x){}window.close()}});
+    addEventListener("pagehide",()=>{try{localStorage.removeItem("pluk-mini-live")}catch(x){}});
     return}
   if(saved?.name&&saved?.code){
     const acc=getAcc(),k=saved.name.toLowerCase();if(!acc[k]){acc[k]={name:saved.name,code:saved.code};setAcc(acc)}
