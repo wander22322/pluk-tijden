@@ -206,6 +206,11 @@ footer .wish{display:block;margin-bottom:8px;font:700 15px Sora,sans-serif;lette
 .dlbtn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:999px;border:2px solid var(--c);color:var(--ink);font:700 17px Sora,sans-serif;text-decoration:none}
 .dlbtn:hover{background:var(--c);color:#14111b}
 .app-mode [data-dl]{display:none!important}
+.devc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:12px 16px;border-radius:20px;background:rgba(120,140,220,.08);border:1px solid var(--line)}
+.devc span{color:var(--mute);font-size:14px}
+.devc b{font:800 17px Sora,sans-serif;letter-spacing:.06em;color:var(--ink)}
+.devc button{margin-left:auto;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font:700 13px Sora,sans-serif;cursor:pointer}
+.devc small{flex-basis:100%;color:var(--mute);font-size:13px;line-height:1.4}
 .mini-mode body>*:not(#r){display:none!important}
 .mini-mode body::before{display:none}
 .mini-mode #r{cursor:pointer;user-select:none}
@@ -320,6 +325,8 @@ nav button.bell::after{content:"";width:8px;height:8px;margin-left:auto;margin-r
     <p id="gsub">Log in met je gebruikersnaam en je licentiecode.</p>
     <label for="username"><span id="ulabel">Gebruikersnaam</span><input id="username" name="username" autocomplete="username" maxlength="24" required placeholder="Bijvoorbeeld je RP-naam"></label>
     <label for="license-key">Licentiecode<textarea id="license-key" name="license-key" spellcheck="false" autocomplete="off" placeholder="PLUK-..." required></textarea></label>
+    <div class="devc"><span>Jouw apparaat-code</span><b id="devc">…</b><button type="button" id="devcopy">Kopieer</button>
+      <small>Nog geen licentie? Stuur deze code en je gebruikersnaam naar de maker van de app. Je licentie werkt dan alleen met die naam op deze pc.</small></div>
     <div class="err" id="gerr" role="alert"></div>
     <button class="go" id="gbtn" type="submit">Inloggen</button>
     <p class="swap" id="gswap"></p>
@@ -660,6 +667,17 @@ const gate=$("gate"),app=$("app"),who=$("who"),gerr=$("gerr"),gbtn=$("gbtn");
 const ub64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const today=()=>{const d=new Date();return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`};
 const nice=e=>`${+e.slice(6,8)}-${+e.slice(4,6)}-${e.slice(0,4)}`;
+/* apparaat-code: vingerafdruk van deze pc (videokaart, processor, geheugen, systeem, tijdzone) */
+let devP=null;
+function devCode(){return devP||(devP=(async()=>{let gl="";
+  try{const c=document.createElement("canvas").getContext("webgl");const x=c&&c.getExtension("WEBGL_debug_renderer_info");
+    gl=c?(x?c.getParameter(x.UNMASKED_VENDOR_WEBGL)+"/"+c.getParameter(x.UNMASKED_RENDERER_WEBGL):c.getParameter(c.VENDOR)+"/"+c.getParameter(c.RENDERER)):""}catch(e){}
+  const raw=[gl,navigator.hardwareConcurrency||0,navigator.deviceMemory||0,navigator.platform||"",Intl.DateTimeFormat().resolvedOptions().timeZone||""].join("#");
+  const h=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw)));
+  const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<8;i++)s+=A[h[i]%32];
+  return"PC-"+s.slice(0,4)+"-"+s.slice(4)})())}
+if(window.crypto?.subtle)devCode().then(c=>{$("devc").textContent=c}).catch(()=>{$("devc").textContent="niet beschikbaar"});
+$("devcopy").addEventListener("click",async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($("devc").textContent);b.textContent="Gekopieerd"}catch(x){b.textContent="Selecteer en kopieer"}setTimeout(()=>b.textContent="Kopieer",2000)});
 async function check(name,code){
   name=name.trim();code=code.replace(/\s+/g,"").replace(/^PLUK-/i,"");
   if(!name)return{msg:"Kies een gebruikersnaam."};
@@ -668,12 +686,19 @@ async function check(name,code){
   if(!window.crypto?.subtle||!PUB)return{msg:"Deze browser kan de licentie niet controleren. Open de app in Edge of Chrome."};
   const[p,s]=code.split(".");let payload;
   try{payload=new TextDecoder().decode(ub64(p));ub64(s)}catch(e){return{msg:"Deze licentiecode klopt niet."}}
-  const exp=payload.split("|")[1];
+  const parts=payload.split("|"),v2=parts.length===4&&parts[0]==="2";
+  const exp=v2?parts[3]:parts[1];
   try{
     const key=await crypto.subtle.importKey("jwk",PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
     const ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,ub64(s),new TextEncoder().encode(payload));
     if(!ok)return{msg:"Deze licentiecode klopt niet."};
   }catch(e){return{msg:"Deze licentiecode klopt niet."}}
+  /* nieuwe licenties: vast aan één gebruikersnaam en één pc */
+  if(v2){
+    if(name.toLowerCase()!==parts[2])return{msg:"Deze licentie hoort bij een andere gebruikersnaam."};
+    const dc=await devCode();
+    if(parts[1]!==dc)return{msg:`Deze licentie hoort bij een andere pc. De apparaat-code van deze pc is ${dc}.`};
+  }
   if(exp&&exp!=="0"&&today()>exp)return{msg:`Deze licentie is verlopen op ${nice(exp)}.`};
   return{ok:true,exp:exp&&exp!=="0"?exp:null};
 }
