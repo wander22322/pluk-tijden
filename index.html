@@ -206,6 +206,34 @@ footer .wish{display:block;margin-bottom:8px;font:700 15px Sora,sans-serif;lette
 .dlbtn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:999px;border:2px solid var(--c);color:var(--ink);font:700 17px Sora,sans-serif;text-decoration:none}
 .dlbtn:hover{background:var(--c);color:#14111b}
 .app-mode [data-dl]{display:none!important}
+/* meldingen */
+.nbar{margin-bottom:16px}
+.nrow{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px 14px 12px 20px;border-radius:999px;background:rgba(120,140,220,.08);border:1px solid var(--line);transition:background .2s,border-color .2s}
+.nrow.is-on{background:color-mix(in srgb,var(--c) 14%,transparent);border-color:color-mix(in srgb,var(--c) 45%,transparent)}
+.nname{display:flex;align-items:center;gap:10px;font-weight:700;flex:1;min-width:150px}
+.nname svg{width:22px;height:22px;color:var(--c);flex:none}
+.nlead{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.nlead select{font:600 14px "Plus Jakarta Sans",sans-serif;color:var(--ink);background:rgba(10,14,30,.8);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer}
+.nlead select:disabled{opacity:.45;cursor:not-allowed}
+.sw{position:relative;width:56px;height:32px;flex:none;border-radius:999px;border:0;background:rgba(255,255,255,.16);cursor:pointer;transition:background .2s,box-shadow .2s}
+.sw i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .2s}
+.sw[aria-checked=true]{background:var(--c);box-shadow:0 0 16px -2px var(--c)}
+.sw[aria-checked=true] i{transform:translateX(24px)}
+.nnote{margin:8px 20px 0;font-size:14px;color:var(--mute)}
+.npanel{display:grid;gap:10px}
+.ntest{justify-self:start;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:rgba(120,140,220,.1);font-weight:700;cursor:pointer;margin-top:4px}
+.ntest svg{width:18px;height:18px;color:var(--gold)}
+.ntest:hover{border-color:var(--gold)}
+nav button.bell::after{content:"";width:8px;height:8px;margin-left:auto;margin-right:-6px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:40;display:grid;gap:10px;width:min(360px,calc(100vw - 32px))}
+.toast{all:unset;cursor:pointer;display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:24px;background:linear-gradient(180deg,rgba(28,36,70,.96),rgba(14,18,38,.96));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 30px -8px var(--c),0 20px 40px -20px #000;animation:tin .35s ease both}
+.toast svg{width:24px;height:24px;color:var(--c);flex:none;margin-top:2px}
+.toast b{display:block;font-family:Sora,sans-serif}
+.toast span span{display:block;color:var(--mute);font-size:14px}
+.toast.out{animation:tout .5s ease both}
+@keyframes tin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes tout{to{opacity:0;transform:translateX(30px)}}
+@media(max-width:700px){.nrow{border-radius:24px}.nlead{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -281,6 +309,7 @@ footer .wish{display:block;margin-bottom:8px;font:700 15px Sora,sans-serif;lette
 <main class="wrap" id="view"></main>
 <footer class="wrap"><span class="wish">Fijne feestdagen en veel succes met plukken</span>Tijden en plaatjes uit de <a href="https://docs.google.com/spreadsheets/d/15hftiG8ipXrLeWy7z2QsNTb_zG1d437wSdXkNjnrnVM/htmlview">originele sheet</a>. Tik op een plaatje om het groot te zien; met de pijltjes blader je verder. <span class="lic" id="licinfo"></span> <a data-dl href="https://wander22322.github.io/pluk-tijden/pluk-tijden-app.zip" download>Download de app voor Windows</a></footer>
 </div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <dialog id="lb" aria-label="Afbeelding"><img id="lbimg" alt=""><div class="lbbar"><button type="button" class="g" id="lbp" aria-label="Vorige">‹</button><span id="lbcap"></span><button type="button" class="g" id="lbn" aria-label="Volgende">›</button><button type="button" id="lbx">Sluiten</button></div></dialog>
 <script src="imgs.js"></script>
 <script>
@@ -466,13 +495,14 @@ function draw(){
   const n=Math.floor(secNow()/60);lastMin=n;
   sky(n);
   nav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===cur));
+  bells();
   let html;
-  if(cur==="alles"){view.style.setProperty("--c","#ff4d6d");html=overview(n)}
+  if(cur==="alles"){view.style.setProperty("--c","#ff4d6d");html=overview(n)+notifPanel()}
   else{
     const d=D.find(x=>x.id===cur);view.style.setProperty("--c",d.c);
     if(d.wide)html=gallery("Wapenprijzen","Inkoop, verkoop en straatwaarde. Tik om te vergroten.",d.wide,true);
     else if(!d.slots.length)html=`<h2 class="sec" style="margin-top:8px">${esc(d.n)}</h2><p class="sub">Waar je moet zijn om te starten.</p><div class="extra">${d.extra.map(extraCard).join("")}</div>`;
-    else html=`${hero(d,n)}<div class="grid">${list(d,n)}${timeline(d,n)}</div>${locCards(d,n)}${d.sell?gallery("Verkoopplekken (quicksell)","Screenshots van de verkoopplekken uit de sheet.",d.sell):""}`;
+    else html=`${notifBar(d)}${hero(d,n)}<div class="grid">${list(d,n)}${timeline(d,n)}</div>${locCards(d,n)}${d.sell?gallery("Verkoopplekken (quicksell)","Screenshots van de verkoopplekken uit de sheet.",d.sell):""}`;
   }
   view.innerHTML=`<div class="view">${html}</div>`;
   tick();
@@ -484,6 +514,40 @@ function tick(){
   view.querySelectorAll("[data-to]").forEach(e=>{const to=+e.dataset.to;e.textContent=hms(((to-s)%86400+86400)%86400)});
   view.querySelectorAll("[data-p]").forEach(e=>{const[a,b]=e.dataset.p.split("|").map(Number);const t=((b-a)%1440+1440)%1440*60;const el=((s-a*60)%86400+86400)%86400;e.style.width=Math.min(100,el/t*100)+"%"});
 }
+/* meldingen per categorie */
+const NK="pluk-meldingen";
+const getN=()=>{try{return JSON.parse(localStorage.getItem(NK)||"{}")}catch(e){return{}}};
+const setN=o=>{try{localStorage.setItem(NK,JSON.stringify(o))}catch(e){}};
+const LEADS=[0,5,10,15,30];
+const BELL=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>`;
+const permTxt=()=>!("Notification" in window)?"Je krijgt een melding met geluid in de app zelf.":Notification.permission==="denied"?"Meldingen van Windows staan uit voor deze app. Je krijgt wel een melding met geluid in de app zelf.":Notification.permission==="granted"?"Je krijgt een Windows-melding met geluid, zolang de app open staat (mag geminimaliseerd).":"Zet een melding aan en klik daarna op Toestaan.";
+function nRow(d,compact){const o=getN()[d.id]||{};const onn=!!o.on,lead=o.lead??5;
+  return`<div class="nrow${onn?" is-on":""}" style="--c:${d.c}">${compact?`<span class="nname">${ico(d.id)}${esc(d.n)}</span>`:`<span class="nname">${BELL}Melding voor ${esc(d.n)}</span>`}
+  <label class="nlead">Wanneer<select data-lead="${d.id}"${onn?"":" disabled"}>${LEADS.map(v=>`<option value="${v}"${v===lead?" selected":""}>${v?v+" min van tevoren":"Als het begint"}</option>`).join("")}</select></label>
+  <button type="button" class="sw" role="switch" aria-checked="${onn}" data-nid="${d.id}" aria-label="Melding voor ${esc(d.n)}"><i></i></button></div>`}
+function notifBar(d){return`<div class="nbar">${nRow(d,false)}<p class="nnote">${permTxt()}</p></div>`}
+function notifPanel(){const L=D.filter(d=>d.slots.length);return`<h2 class="sec">Meldingen</h2><p class="sub">Kies per soort of je een melding wilt als een pluk begint. ${permTxt()}</p><div class="card npanel">${L.map(d=>nRow(d,true)).join("")}<button type="button" class="ntest" data-ntest>${BELL}Stuur een testmelding</button></div>`}
+function bells(){const o=getN();nav.querySelectorAll("button[data-id]").forEach(b=>b.classList.toggle("bell",!!o[b.dataset.id]?.on))}
+let actx=null;
+function chime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();const t=actx.currentTime;
+  [[880,0],[1175,.16],[1568,.32]].forEach(([fq,dl])=>{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=fq;g.gain.setValueAtTime(0,t+dl);g.gain.linearRampToValueAtTime(.18,t+dl+.02);g.gain.exponentialRampToValueAtTime(.001,t+dl+.6);o.connect(g).connect(actx.destination);o.start(t+dl);o.stop(t+dl+.65)})}catch(e){}}
+function toast(title,body,c,id){const box=$("toasts");const t=document.createElement("button");t.type="button";t.className="toast";t.style.setProperty("--c",c);
+  t.innerHTML=`${BELL}<span><b></b><span></span></span>`;t.querySelector("b").textContent=title;t.querySelector("span span").textContent=body;
+  t.addEventListener("click",()=>{t.remove();if(id)pick(id)});box.appendChild(t);setTimeout(()=>t.classList.add("out"),11500);setTimeout(()=>t.remove(),12000)}
+function notify(title,body,c,id){chime();toast(title,body,c,id);
+  try{if("Notification" in window&&Notification.permission==="granted"){const nn=new Notification(title,{body,icon:"https://wander22322.github.io/pluk-tijden/icoon.png",tag:title+body});nn.onclick=()=>{focus();if(id)pick(id);nn.close()}}}catch(e){}}
+let lastN=-1;
+function checkNotify(){if(app.hidden)return;const n=Math.floor(secNow()/60);if(n===lastN)return;lastN=n;const o=getN();
+  D.forEach(d=>{const s=o[d.id];if(!s?.on)return;d.slots.forEach(x=>{if(x.S==null)return;const lead=s.lead??5;if((x.s0-lead+1440)%1440!==n)return;
+    notify(`${d.n}: ${x.loc}`,lead?`Begint over ${lead} min (${tm(x)})${x.note?" · "+x.note:""}`:`Begint nu (${tm(x)})${x.note?" · "+x.note:""}`,d.c,d.id)})})}
+setInterval(checkNotify,5000);
+document.addEventListener("click",async e=>{
+  const sw=e.target.closest("[data-nid]");if(sw){const id=sw.dataset.nid,o=getN(),cur0=o[id]||{lead:5};cur0.on=!cur0.on;o[id]=cur0;setN(o);chime();
+    if(cur0.on&&"Notification" in window&&Notification.permission==="default"){try{await Notification.requestPermission()}catch(err){}}
+    bells();draw();return}
+  if(e.target.closest("[data-ntest]")){if("Notification" in window&&Notification.permission==="default"){try{await Notification.requestPermission()}catch(err){}}notify("Pluk tijden","Zo ziet een melding eruit. Fijne feestdagen!","#ff4d6d");draw()}
+});
+document.addEventListener("change",e=>{const s=e.target.closest("[data-lead]");if(!s)return;const o=getN(),id=s.dataset.lead;o[id]={...(o[id]||{on:true}),lead:+s.value};setN(o);draw()});
 /* lightbox */
 const lb=$("lb"),lbimg=$("lbimg"),lbcap=$("lbcap");let group=[],gi=0;
 function show(i){gi=(i+group.length)%group.length;const z=group[gi];lbimg.src=IMG[z.dataset.img];lbimg.alt=z.dataset.cap;lbcap.textContent=`${z.dataset.cap}  (${gi+1}/${group.length})`}
