@@ -206,6 +206,9 @@ footer .wish{display:block;margin-bottom:8px;font:700 15px Sora,sans-serif;lette
 .dlbtn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:999px;border:2px solid var(--c);color:var(--ink);font:700 17px Sora,sans-serif;text-decoration:none}
 .dlbtn:hover{background:var(--c);color:#14111b}
 .app-mode [data-dl]{display:none!important}
+.mini-mode body>*:not(#r){display:none!important}
+.mini-mode body::before{display:none}
+.mini-mode #r{cursor:pointer;user-select:none}
 /* meldingen */
 .nbar{margin-bottom:16px}
 .nrow{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px 14px 12px 20px;border-radius:999px;background:rgba(120,140,220,.08);border:1px solid var(--line);transition:background .2s,border-color .2s}
@@ -549,7 +552,7 @@ function nRow(d,compact){const o=getN()[d.id]||{};const onn=!!o.on,lead=o.lead??
   return`<div class="nrow${onn?" is-on":""}" style="--c:${d.c}">${compact?`<span class="nname">${ico(d.id)}${esc(d.n)}</span>`:`<span class="nname">${BELL}Melding voor ${esc(d.n)}</span>`}
   <label class="nlead">Wanneer<select data-lead="${d.id}"${onn?"":" disabled"}>${LEADS.map(v=>`<option value="${v}"${v===lead?" selected":""}>${v?v+" min van tevoren":"Als het begint"}</option>`).join("")}</select></label>
   <button type="button" class="sw" role="switch" aria-checked="${onn}" data-nid="${d.id}" aria-label="Melding voor ${esc(d.n)}"><i></i></button></div>`}
-function notifBar(d){return`<div class="nbar">${nRow(d,false)}<div class="nfoot"><p class="nnote">${permTxt()}</p>${miniBtn(d)}</div></div>`}
+function notifBar(d){return`<div class="nbar">${nRow(d,false)}<div class="nfoot"><p class="nnote">${permTxt()}<br>Mini-timer zonder link erboven: open <b>Pluk mini-timer</b> op je bureaublad.</p>${miniBtn(d)}</div></div>`}
 function notifPanel(){const L=D.filter(d=>d.slots.length);return`<h2 class="sec">Meldingen</h2><p class="sub">Kies per soort of je een melding wilt als een pluk begint. ${permTxt()}</p><div class="card npanel">${sndRow()}${L.map(d=>nRow(d,true)).join("")}<button type="button" class="ntest" data-ntest>${BELL}Stuur een testmelding</button></div>`}
 function bells(){const o=getN();nav.querySelectorAll("button[data-id]").forEach(b=>b.classList.toggle("bell",!!o[b.dataset.id]?.on))}
 let actx=null;
@@ -614,7 +617,7 @@ function miniHTML(){const d=D.find(x=>x.id===miniId);if(!d)return"";const s=secN
   if(a){lab="Nu";place=act.map(x=>x.loc).join(" + ");if(a.E!=null){left=hms(((a.E*60-s)%86400+86400)%86400);const t=len(a.s0,a.e0)*60,el=((s-a.s0*60)%86400+86400)%86400;pc=Math.min(100,el/t*100);place+=" tot "+f(a.E)}else left="Bezig"}
   else if(next){lab="Straks";place=next.x.loc+" om "+f(next.x.s0);left=hms(((next.x.s0*60-s)%86400+86400)%86400)}
   return`<div class="m" style="--c:${d.c}"><div class="h">${ico(d.id)}<b>${esc(d.n)}</b><span class="p">${esc(place)}</span><span class="l${a?" on":""}">${lab}</span></div><div class="row"><div class="t">${left}</div>${pc!=null?`<div class="g"><i style="width:${pc.toFixed(1)}%"></i></div>`:""}</div></div>`}
-function renderMini(){if(!miniId)return;const h=miniHTML();if(miniWin&&!miniWin.closed){const r=miniWin.document.getElementById("r");if(r)r.innerHTML=h}else{const fl=$("float");fl.hidden=false;fl.querySelector(".fin").innerHTML=h}}
+function renderMini(){if(!miniId||document.documentElement.classList.contains("mini-mode"))return;const h=miniHTML();if(miniWin&&!miniWin.closed){const r=miniWin.document.getElementById("r");if(r)r.innerHTML=h}else{const fl=$("float");fl.hidden=false;fl.querySelector(".fin").innerHTML=h}}
 setInterval(renderMini,1000);
 function closeMini(){miniId=null;if(miniWin&&!miniWin.closed)miniWin.close();miniWin=null;$("float").hidden=true;draw()}
 async function openMini(id){miniId=id;
@@ -709,8 +712,20 @@ $("gform").addEventListener("submit",async e=>{
   try{localStorage.setItem("pluk-user",JSON.stringify({name:shown,code:code.trim()}))}catch(e){}
   $("gform").reset();enter(shown,r.exp);
 });
+/* losse mini-timer (?mini=1): alleen de timer, voor de snelkoppeling "Pluk mini-timer" */
+const MINI=/[?&]mini=1/.test(location.search);
+if(MINI){document.documentElement.classList.add("mini-mode");document.title="Pluk timer";
+  const st=document.createElement("style");st.textContent=MCSS;document.head.append(st);
+  const box=document.createElement("div");box.id="r";box.title="Klik om van soort te wisselen";document.body.appendChild(box)}
 (async()=>{
   let saved=null;try{saved=JSON.parse(localStorage.getItem("pluk-user")||"null")}catch(e){}
+  if(MINI){const r=saved?.name&&saved?.code?await check(saved.name,saved.code):{ok:false};
+    if(!r.ok){$("r").innerHTML='<div class="m" style="--c:#ff4d6d"><div class="h"><b>Pluk timer</b></div><div class="p" style="white-space:normal">Log eerst in in de app Pluk tijden.</div></div>';return}
+    const L=D.filter(d=>d.slots.length);let id=null;try{id=localStorage.getItem("pluk-mini")}catch(e){}
+    if(!L.some(d=>d.id===id))id=L[0].id;miniId=id;
+    const paint=()=>{$("r").innerHTML=miniHTML()};paint();setInterval(paint,1000);
+    $("r").addEventListener("click",()=>{const i=L.findIndex(d=>d.id===miniId);miniId=L[(i+1)%L.length].id;try{localStorage.setItem("pluk-mini",miniId)}catch(e){}paint()});
+    return}
   if(saved?.name&&saved?.code){
     const acc=getAcc(),k=saved.name.toLowerCase();if(!acc[k]){acc[k]={name:saved.name,code:saved.code};setAcc(acc)}
     const r=await check(saved.name,saved.code);if(r.ok){enter(saved.name,r.exp);return}showGate(r.msg,"login")}
