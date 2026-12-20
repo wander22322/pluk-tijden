@@ -641,8 +641,7 @@ const miniOpen=id=>{const x=extLive();if(x)return x.id===id;return miniId===id&&
 function miniBtn(d){const o=miniOpen(d.id);return`<button type="button" class="minibtn${o?" is-on":""}" data-mini="${d.id}" style="--c:${d.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="5"/><rect x="11" y="11" width="8" height="6" rx="2" fill="currentColor"/></svg>${o?"Mini-timer sluiten":"Mini-timer in beeld"}</button>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-mini]");if(b){const id=b.dataset.mini;if(miniOpen(id)){closeMini();return}
     if(extLive()){try{localStorage.setItem("pluk-mini",id);localStorage.setItem("pluk-mini-live",JSON.stringify({id,t:Date.now()}))}catch(e){}extKey=id;draw();return}
-    if(document.documentElement.classList.contains("app-mode")){launchExt(id);return}
-    openMini(id);return}
+    launchExt(id);return}
   if(e.target.closest("[data-miniclose]"))closeMini()});
 /* lightbox */
 const lb=$("lb"),lbimg=$("lbimg"),lbcap=$("lbcap");let group=[],gi=0;
