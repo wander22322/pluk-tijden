@@ -808,6 +808,7 @@ async function check(name,code){
     clearTimeout(to);r=await res.json()}catch(e){r=null}
   if(r&&r.ok){try{localStorage.setItem("pluk-claim",tag)}catch(e){}}
   else if(r){
+    if(r.reason==="ingetrokken"){try{localStorage.removeItem("pluk-claim")}catch(e){}return{msg:"Je licentie is ingetrokken door de maker van de app.",revoked:true}}
     if(r.reason==="pc")return{msg:"Deze licentie is al gekoppeld aan een andere pc. Vraag de maker van de app om hem los te maken."};
     if(r.reason==="naam")return{msg:"Deze licentie is al gekoppeld aan een andere gebruikersnaam."};
     if(r.reason==="verlopen")return{msg:"Deze licentie is verlopen."};
@@ -822,8 +823,13 @@ function enter(name,exp){
   who.innerHTML=`<span></span><button type="button" id="logout">Uitloggen</button>`;who.firstChild.textContent=name;
   $("licinfo").textContent=exp?`Licentie geldig tot ${nice(exp)}.`:"Licentie zonder einddatum.";
   $("logout").addEventListener("click",()=>{try{localStorage.removeItem("pluk-user")}catch(e){}showGate("")});
-  if(!started){started=true;draw();setInterval(tick,1000)}else draw();
+  if(!started){started=true;draw();setInterval(tick,1000);setInterval(recheck,5*60*1000)}else draw();
 }
+/* licentie elke 5 minuten opnieuw controleren: ingetrokken = meteen uitgelogd */
+async function recheck(){if(app.hidden)return;let s=null;try{s=JSON.parse(localStorage.getItem("pluk-user")||"null")}catch(e){}
+  if(!s)return;const r=await check(s.name,s.code);
+  if(!r.ok){try{localStorage.removeItem("pluk-user")}catch(e){}showGate(r.msg,"login")}}
+addEventListener("focus",()=>{if(started&&Date.now()-(recheck.t||0)>60000){recheck.t=Date.now();recheck()}});
 /* in de geïnstalleerde app (of offline) geen downloadknop */
 if(location.protocol==="file:"||/[?&]app=1/.test(location.search))document.documentElement.classList.add("app-mode");
 /* accounts op dit apparaat */
@@ -875,7 +881,8 @@ if(MINI){document.documentElement.classList.add("mini-mode");document.title="Plu
     if(!L.some(d=>d.id===id))id=L[0].id;miniId=id;
     const paint=()=>{$("r").innerHTML=miniHTML()};
     const beat=()=>{try{localStorage.setItem("pluk-mini",miniId);localStorage.setItem("pluk-mini-live",JSON.stringify({id:miniId,t:Date.now()}))}catch(e){}};
-    paint();beat();setInterval(paint,1000);setInterval(beat,2000);
+    paint();beat();const pi=setInterval(paint,1000);setInterval(beat,2000);
+    setInterval(async()=>{const r2=await check(saved.name,saved.code);if(!r2.ok){clearInterval(pi);$("r").innerHTML=`<div class="m" style="--c:#ff4d6d"><div class="h"><b>Pluk timer</b></div><div class="p" style="white-space:normal">${esc(r2.msg)}</div></div>`}},5*60*1000);
     $("r").addEventListener("click",()=>{const i=L.findIndex(d=>d.id===miniId);miniId=L[(i+1)%L.length].id;beat();paint()});
     addEventListener("storage",e=>{if(e.key==="pluk-mini"&&L.some(d=>d.id===e.newValue)&&e.newValue!==miniId){miniId=e.newValue;paint()}
       if(e.key==="pluk-mini-close"){try{localStorage.removeItem("pluk-mini-live")}catch(x){}window.close()}});
