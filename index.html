@@ -761,7 +761,8 @@ function pick(id){cur=id;try{localStorage.setItem("pluk-cat",id)}catch(e){}try{i
 document.addEventListener("click",e=>{const z=e.target.closest("[data-img]");if(z){openLb(z);return}const b=e.target.closest("button[data-id]");if(b)pick(b.dataset.id)});
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h&&h!==cur&&(h==="alles"||D.some(d=>d.id===h))){cur=h;draw()}});
 /* account en licentie */
-const PUB={"kty":"EC","crv":"P-256","x":"mNwgjndIKhPUCIAEdUwfp1UbfdmgvGIf9n5sNrzbdXw","y":"8n7bjvSCE-4jL6TxwOaxHuasSGn-7kDDNCX0YWekA0A"};
+/* geldige sleutels: de oude (bestaande codes) en de nieuwe */
+const PUBS=[{"kty":"EC","crv":"P-256","x":"mNwgjndIKhPUCIAEdUwfp1UbfdmgvGIf9n5sNrzbdXw","y":"8n7bjvSCE-4jL6TxwOaxHuasSGn-7kDDNCX0YWekA0A"},{"kty":"EC","crv":"P-256","x":"mZ-SSlBMsnpr5ngqV03_d4Yu_wvbCxzYn8Rd2yva_UM","y":"nIKqmuKUwXXUztCwePJR3Jt5Cu9O7BQlUxxtFVjU05o"}];
 const LICSRV="https://pluk-licenties.pluk-tijden.workers.dev";
 const gate=$("gate"),app=$("app"),who=$("who"),gerr=$("gerr"),gbtn=$("gbtn");
 const ub64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0))};
@@ -783,14 +784,14 @@ async function check(name,code){
   if(!name)return{msg:"Kies een gebruikersnaam."};
   if(name.length<2)return{msg:"Je gebruikersnaam moet minstens 2 tekens hebben."};
   if(!code)return{msg:"Vul je licentiecode in."};
-  if(!window.crypto?.subtle||!PUB)return{msg:"Deze browser kan de licentie niet controleren. Open de app in Edge of Chrome."};
+  if(!window.crypto?.subtle)return{msg:"Deze browser kan de licentie niet controleren. Open de app in Edge of Chrome."};
   const[p,s]=code.split(".");let payload;
   try{payload=new TextDecoder().decode(ub64(p));ub64(s)}catch(e){return{msg:"Deze licentiecode klopt niet."}}
   const parts=payload.split("|"),v2=parts.length===4&&parts[0]==="2";
   const exp=v2?parts[3]:parts[1];
   try{
-    const key=await crypto.subtle.importKey("jwk",PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
-    const ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,ub64(s),new TextEncoder().encode(payload));
+    let ok=false;for(const jwk of PUBS){const key=await crypto.subtle.importKey("jwk",jwk,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+      if(await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,ub64(s),new TextEncoder().encode(payload))){ok=true;break}}
     if(!ok)return{msg:"Deze licentiecode klopt niet."};
   }catch(e){return{msg:"Deze licentiecode klopt niet."}}
   /* nieuwe licenties: vast aan één gebruikersnaam en één pc */
